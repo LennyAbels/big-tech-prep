@@ -3,6 +3,7 @@ package com.lenny.backend_api;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -12,7 +13,6 @@ public class TaskController {
 
     private final TaskRepository taskRepository;
 
-    // Spring inyecta automáticamente el repositorio aquí
     public TaskController(TaskRepository taskRepository) {
         this.taskRepository = taskRepository;
     }
@@ -33,29 +33,34 @@ public class TaskController {
 
     // 2.1 READ ONE (GET /api/tasks/{id})
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getById(@PathVariable Long id) {
+    public Task getById(@PathVariable Long id) {
         return taskRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Task not found with id: " + id
+                ));
     }
 
     // 3. UPDATE (PUT /api/tasks/{id})
     @PutMapping("/{id}")
-    public ResponseEntity<Task> update(@PathVariable Long id, @RequestBody Task request) {
+    public Task update(@PathVariable Long id, @RequestBody Task request) {
         return taskRepository.findById(id)
                 .map(existingTask -> {
                     existingTask.setTitle(request.getTitle());
                     existingTask.setCompleted(request.isCompleted());
-                    return ResponseEntity.ok(taskRepository.save(existingTask));
+                    return taskRepository.save(existingTask);
                 })
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Task not found with id: " + id
+                ));
     }
 
     // 4. DELETE (DELETE /api/tasks/{id})
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         if (!taskRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Task not found with id: " + id
+            );
         }
         taskRepository.deleteById(id);
         return ResponseEntity.noContent().build();
