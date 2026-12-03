@@ -1,11 +1,13 @@
 package com.lenny.backend_api;
 
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -19,16 +21,16 @@ public class TaskController {
 
     // 1. CREATE (POST /api/tasks)
     @PostMapping
-    public ResponseEntity<Task> create(@RequestBody Task request) {
+    public ResponseEntity<Task> create(@Valid @RequestBody Task request) {
         Task newTask = new Task(request.getTitle(), request.isCompleted());
         Task savedTask = taskRepository.save(newTask);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedTask);
     }
 
-    // 2. READ ALL (GET /api/tasks)
+    // 2. READ ALL PAGINATED (GET /api/tasks?page=0&size=5&sort=id,asc)
     @GetMapping
-    public List<Task> getAll() {
-        return taskRepository.findAll();
+    public Page<Task> getAll(@PageableDefault(page = 0, size = 10, sort = "id") Pageable pageable) {
+        return taskRepository.findAll(pageable);
     }
 
     // 2.1 READ ONE (GET /api/tasks/{id})
@@ -42,7 +44,7 @@ public class TaskController {
 
     // 3. UPDATE (PUT /api/tasks/{id})
     @PutMapping("/{id}")
-    public Task update(@PathVariable Long id, @RequestBody Task request) {
+    public Task update(@PathVariable Long id, @Valid @RequestBody Task request) {
         return taskRepository.findById(id)
                 .map(existingTask -> {
                     existingTask.setTitle(request.getTitle());
