@@ -17,17 +17,45 @@ logging.basicConfig(
 logger = logging.getLogger("api_client")
 
 
-def get_tasks():
+def _log_http_error(method: str, url: str, err: requests.exceptions.HTTPError):
+    status = err.response.status_code
     try:
-        response = requests.get(BASE_URL, timeout=120)
+        error_json = err.response.json()
+        mensaje = error_json.get("error", err.response.text)
+        detalles = error_json.get("details", "")
+        logger.warning("%s %s -> HTTP %s | Mensaje: %s %s", method, url, status, mensaje, detalles)
+    except ValueError:
+        logger.warning("%s %s -> HTTP %s | Respuesta: %s", method, url, status, err.response.text)
+
+
+def get_tasks_paginated(page: int = 0, size: int = 5):
+    params = {"page": page, "size": size}
+    try:
+        response = requests.get(BASE_URL, params=params, timeout=120)
         response.raise_for_status()
         data = response.json()
-        logger.info("GET %s -> %s | %s", BASE_URL, response.status_code, data)
+
+        # Compatibilidad por si se consulta un entorno sin paginación o con Page<Task>
+        if isinstance(data, dict) and "content" in data:
+            items = data["content"]
+            total_elements = data.get("totalElements", len(items))
+            total_pages = data.get("totalPages", 1)
+            logger.info(
+                "GET %s (page=%s, size=%s) -> %s | Elementos en página: %s (Total: %s en %s páginas)",
+                BASE_URL, page, size, response.status_code, len(items), total_elements, total_pages
+            )
+        else:
+            items = data if isinstance(data, list) else []
+            logger.info("GET %s -> %s | Elementos: %s", BASE_URL, response.status_code, len(items))
+
         return data
     except requests.exceptions.HTTPError as e:
-        logger.error("GET %s -> %s | %s", BASE_URL, e.response.status_code, e.response.text)
+        if e.response.status_code == 404:
+            logger.warning("GET %s (page=%s, size=%s) -> 404 Not Found", BASE_URL, page, size)
+        else:
+            _log_http_error("GET", BASE_URL, e)
     except requests.exceptions.RequestException as e:
-        logger.error("GET %s -> CONNECTION/TIMEOUT ERROR | %s", BASE_URL, e)
+        logger.error("GET %s -> ERROR DE CONEXIÓN | %s", BASE_URL, e)
     return None
 
 
@@ -40,9 +68,9 @@ def get_task_by_id(task_id: int):
         logger.info("GET %s -> %s | %s", url, response.status_code, data)
         return data
     except requests.exceptions.HTTPError as e:
-        logger.error("GET %s -> %s | %s", url, e.response.status_code, e.response.text)
+        _log_http_error("GET", url, e)
     except requests.exceptions.RequestException as e:
-        logger.error("GET %s -> CONNECTION/TIMEOUT ERROR | %s", url, e)
+        logger.error("GET %s -> ERROR DE CONEXIÓN | %s", url, e)
     return None
 
 
@@ -55,52 +83,23 @@ def create_task(title: str, completed: bool = False):
         logger.info("POST %s -> %s | %s", BASE_URL, response.status_code, data)
         return data
     except requests.exceptions.HTTPError as e:
-        logger.error("POST %s -> %s | %s", BASE_URL, e.response.status_code, e.response.text)
+        _log_http_error("POST", BASE_URL, e)
     except requests.exceptions.RequestException as e:
-        logger.error("POST %s -> CONNECTION/TIMEOUT ERROR | %s", BASE_URL, e)
+        logger.error("POST %s -> ERROR DE CONEXIÓN | %s", BASE_URL, e)
     return None
-
-
-def update_task(task_id: int, title: str, completed: bool):
-    url = f"{BASE_URL}/{task_id}"
-    payload = {"title": title, "completed": completed}
-    try:
-        response = requests.put(url, json=payload, timeout=120)
-        response.raise_for_status()
-        data = response.json()
-        logger.info("PUT %s -> %s | %s", url, response.status_code, data)
-        return data
-    except requests.exceptions.HTTPError as e:
-        logger.error("PUT %s -> %s | %s", url, e.response.status_code, e.response.text)
-    except requests.exceptions.RequestException as e:
-        logger.error("PUT %s -> CONNECTION/TIMEOUT ERROR | %s", url, e)
-    return None
-
-
-def delete_task(task_id: int):
-    url = f"{BASE_URL}/{task_id}"
-    try:
-        response = requests.delete(url, timeout=120)
-        response.raise_for_status()
-        logger.info("DELETE %s -> %s | Deleted successfully", url, response.status_code)
-        return True
-    except requests.exceptions.HTTPError as e:
-        logger.error("DELETE %s -> %s | %s", url, e.response.status_code, e.response.text)
-    except requests.exceptions.RequestException as e:
-        logger.error("DELETE %s -> CONNECTION/TIMEOUT ERROR | %s", url, e)
-    return False
 
 
 if __name__ == "__main__":
-    logger.info("=== Iniciando prueba CRUD contra %s ===", BASE_URL)
+    logger.info("=== Prueba de paginación en %s ===", BASE_URL)
 
-    nueva = create_task("Validar logging y 404 en Render", False)
-    get_tasks()
+    # Creamos 5 tareas de prueba para tener varias páginas
+    for i in range(1, 6):
+        create_task(f"Tarea paginada #{i}", completed=(i % 2 == 0))
 
-    if nueva and "id" in nueva:
-        tid = nueva["id"]
-        update_task(tid, nueva["title"], True)
-        delete_task(tid)
+    # Pedimos páginas de tamaño 2 (deberían salir 2, 2 y 1 elementos)
+    get_tasks_paginated(page=0, size=2)
+    get_tasks_paginated(page=1, size=2)
+    get_tasks_paginated(page=2, size=2)
 
-    # Prueba intencional de 404 para verificar @ControllerAdvice
+    # Verificamos que el manejo de 404 sigue intacto
     get_task_by_id(9999)
