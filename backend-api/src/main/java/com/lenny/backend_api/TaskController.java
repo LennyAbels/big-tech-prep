@@ -3,15 +3,20 @@ package com.lenny.backend_api;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Set;
+
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "title", "completed");
 
     private final TaskRepository taskRepository;
 
@@ -27,9 +32,19 @@ public class TaskController {
         return ResponseEntity.status(HttpStatus.CREATED).body(savedTask);
     }
 
-    // 2. READ ALL PAGINATED (GET /api/tasks?page=0&size=5&sort=id,asc)
+    // 2. READ ALL PAGINATED & SORTED (GET /api/tasks?page=0&size=5&sort=title,asc)
     @GetMapping
-    public Page<Task> getAll(@PageableDefault(page = 0, size = 10, sort = "id") Pageable pageable) {
+    public Page<Task> getAll(
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!ALLOWED_SORT_FIELDS.contains(order.getProperty())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid sort field: '" + order.getProperty() + "'. Allowed fields: " + ALLOWED_SORT_FIELDS
+                );
+            }
+        }
         return taskRepository.findAll(pageable);
     }
 
