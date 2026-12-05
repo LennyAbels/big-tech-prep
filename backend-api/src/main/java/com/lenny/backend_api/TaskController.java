@@ -32,9 +32,10 @@ public class TaskController {
         return ResponseEntity.status(HttpStatus.CREATED).body(savedTask);
     }
 
-    // 2. READ ALL PAGINATED & SORTED (GET /api/tasks?page=0&size=5&sort=title,asc)
+    // 2. READ ALL PAGINATED, SORTED & FILTERED (GET /api/tasks?title=aws&page=0&size=5&sort=title,asc)
     @GetMapping
     public Page<Task> getAll(
+            @RequestParam(required = false) String title,
             @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable
     ) {
         for (Sort.Order order : pageable.getSort()) {
@@ -45,6 +46,11 @@ public class TaskController {
                 );
             }
         }
+
+        if (title != null && !title.isBlank()) {
+            return taskRepository.findByTitleContainingIgnoreCase(title.trim(), pageable);
+        }
+
         return taskRepository.findAll(pageable);
     }
 
