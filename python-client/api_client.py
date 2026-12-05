@@ -28,30 +28,24 @@ def _log_http_error(method: str, url: str, err: requests.exceptions.HTTPError):
         logger.warning("%s %s -> HTTP %s | Respuesta: %s", method, url, status, err.response.text)
 
 
-def get_tasks_paginated(page: int = 0, size: int = 5):
-    params = {"page": page, "size": size}
+def get_tasks_sorted(page: int = 0, size: int = 5, sort: str = "id,asc"):
+    params = {"page": page, "size": size, "sort": sort}
     try:
         response = requests.get(BASE_URL, params=params, timeout=120)
         response.raise_for_status()
         data = response.json()
 
-        # Compatibilidad por si se consulta un entorno sin paginación o con Page<Task>
-        if isinstance(data, dict) and "content" in data:
-            items = data["content"]
-            total_elements = data.get("totalElements", len(items))
-            total_pages = data.get("totalPages", 1)
-            logger.info(
-                "GET %s (page=%s, size=%s) -> %s | Elementos en página: %s (Total: %s en %s páginas)",
-                BASE_URL, page, size, response.status_code, len(items), total_elements, total_pages
-            )
-        else:
-            items = data if isinstance(data, list) else []
-            logger.info("GET %s -> %s | Elementos: %s", BASE_URL, response.status_code, len(items))
+        items = data["content"] if isinstance(data, dict) and "content" in data else data
+        preview = [f"[{t['id']}] {t['title']}" for t in items[:3]]
 
-        return data
+        logger.info(
+            "GET %s (page=%s, size=%s, sort='%s') -> %s | Primeros elementos en orden: %s",
+            BASE_URL, page, size, sort, response.status_code, preview
+        )
+        return items
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
-            logger.warning("GET %s (page=%s, size=%s) -> 404 Not Found", BASE_URL, page, size)
+            logger.warning("GET %s (sort='%s') -> 404 Not Found", BASE_URL, sort)
         else:
             _log_http_error("GET", BASE_URL, e)
     except requests.exceptions.RequestException as e:
@@ -90,16 +84,20 @@ def create_task(title: str, completed: bool = False):
 
 
 if __name__ == "__main__":
-    logger.info("=== Prueba de paginación en %s ===", BASE_URL)
+    logger.info("=== Prueba de ordenamiento (Sort) en %s ===", BASE_URL)
 
-    # Creamos 5 tareas de prueba para tener varias páginas
-    for i in range(1, 6):
-        create_task(f"Tarea paginada #{i}", completed=(i % 2 == 0))
+    # 1. Creamos tareas con títulos desordenados alfabéticamente
+    for titulo in ["Zebra deployment", "Alpha architecture", "Mango testing"]:
+        create_task(titulo, completed=False)
 
-    # Pedimos páginas de tamaño 2 (deberían salir 2, 2 y 1 elementos)
-    get_tasks_paginated(page=0, size=2)
-    get_tasks_paginated(page=1, size=2)
-    get_tasks_paginated(page=2, size=2)
+    # 2. Pedimos ordenadas por título ascendente (Alpha, Mango, Zebra)
+    get_tasks_sorted(page=0, size=5, sort="title,asc")
 
-    # Verificamos que el manejo de 404 sigue intacto
+    # 3. Pedimos ordenadas por id descendente (las más recientes primero)
+    get_tasks_sorted(page=0, size=5, sort="id,desc")
+
+    # 4. Probamos un campo de ordenamiento inválido (debe capturar 400 sin tronar)
+    get_tasks_sorted(page=0, size=5, sort="campoInvalido,asc")
+
+    # 5. Probamos un ID inexistente (debe capturar 404 sin tronar)
     get_task_by_id(9999)
