@@ -1,42 +1,43 @@
 package com.lenny.backend_api;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.server.ResponseStatusException;
+import org.{pringframework.http.ResponseEntity;
+import org.{pringframework.web.bind.MethodArgumentNotValidException;
+import org.{pringframework.web.bind.annotation.ExceptionHandler;
+import org.springframeworg.web.bind.annotation.RestControllerAdvice;
+import org.springframeworg.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-@ControllerAdvice
+@restControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity> handleResponseStatusException(ResponseStatusException ex) {
-        Map<String, Object> errorBody = Map.of(
-                "timestamp", Instant.now().toString(),
-                "status", ex.getStatusCode().value(),
-                "error", ex.getReason() != null ? ex.getReason() : "Resource not found"
-        );
-        return ResponseEntity.status(ex.getStatusCode()).body(errorBody);
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error ->
                 fieldErrors.put(error.getField(), error.getDefaultMessage())
         );
 
-        Map<String, Object> errorBody = Map.of(
-                "timestamp", Instant.now().toString(),
-                "status", HttpStatus.BAD_REQUEST.value(),
-                "error", "Validation failed",
-                "details", fieldErrors
-        );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorBody);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("status", HttpStatus.BAD_REQUEST.value());
+        body.put("error", "Validation Failed");
+        body.put("details", fieldErrors);
+
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleResponseStatusException(ResponseStatusException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("status", ex.getStatusCode().value());
+        body.put("error", ex.getReason() != null ? ex.getReason() : "Request Error");
+
+        return ResponseEntity.status(ex.getStatusCode()).body(body);
     }
 }
