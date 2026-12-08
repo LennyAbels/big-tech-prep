@@ -28,6 +28,33 @@ def _log_http_error(method: str, url: str, err: requests.exceptions.HTTPError):
         logger.warning("%s %s -> HTTP %s | Respuesta: %s", method, url, status, err.response.text)
 
 
+def create_task(title: str, completed: bool = False):
+    payload = {"title": title, "completed": completed}
+    try:
+        response = requests.post(BASE_URL, json=payload, timeout=120)
+        response.raise_for_status()
+        data = response.json()
+        logger.info("POST %s -> %s | Tarea creada: %s", BASE_URL, response.status_code, data)
+        return data
+    except requests.exceptions.HTTPError as e:
+        if e.response.status_code == 400:
+            try:
+                error_data = e.response.json()
+                logger.warning(
+                    "POST %s -> 400 Bad Request (Validación rechazada) | Error: %s | Detalles: %s",
+                    BASE_URL,
+                    error_data.get("error", "Bad Request"),
+                    error_data.get("details", error_data)
+                )
+            except ValueError:
+                logger.warning("POST %s -> 400 Bad Request | Respuesta: %s", BASE_URL, e.response.text)
+        else:
+            _log_http_error("POST", BASE_URL, e)
+    except requests.exceptions.RequestException as e:
+        logger.error("POST %s -> ERROR DE CONEXIÓN | %s", BASE_URL, e)
+    return None
+
+
 def get_tasks_by_title(title: str, page: int = 0, size: int = 10, sort: str = "id,asc"):
     params = {
         "title": title,
@@ -73,36 +100,17 @@ def get_task_by_id(task_id: int):
     return None
 
 
-def create_task(title: str, completed: bool = False):
-    payload = {"title": title, "completed": completed}
-    try:
-        response = requests.post(BASE_URL, json=payload, timeout=120)
-        response.raise_for_status()
-        data = response.json()
-        logger.info("POST %s -> %s | %s", BASE_URL, response.status_code, data)
-        return data
-    except requests.exceptions.HTTPError as e:
-        _log_http_error("POST", BASE_URL, e)
-    except requests.exceptions.RequestException as e:
-        logger.error("POST %s -> ERROR DE CONEXIÓN | %s", BASE_URL, e)
-    return None
-
-
 if __name__ == "__main__":
-    logger.info("=== Prueba de filtrado por título en %s ===", BASE_URL)
+    logger.info("=== Prueba de POST con validación 400 en %s ===", BASE_URL)
 
-    # 1. Creamos tareas variadas para probar la búsqueda
-    for titulo in ["Estudiar AWS IAM", "Estudiar AWS S3", "Resolver LeetCode 104"]:
-        create_task(titulo, completed=False)
+    # 1. POST válido -> debe devolver 201 Created
+    create_task("Dominar pruebas MockMvc y manejo de errores HTTP", completed=True)
 
-    # 2. Filtramos por "aws" (case-insensitive) ordenado por título descendente
-    get_tasks_by_title(title="aws", page=0, size=5, sort="title,desc")
+    # 2. POST inválido (título vacío) -> debe capturar el 400, imprimir detalle y NO tronar
+    create_task("", completed=False)
 
-    # 3. Filtramos por "leetcode"
-    get_tasks_by_title(title="leetcode", page=0, size=5, sort="id,asc")
+    # 3. POST inválido (solo espacios) -> también debe capturar el 400 sin detener el script
+    create_task("   ", completed=False)
 
-    # 4. Búsqueda sin coincidencias (devuelve lista vacía [])
-    get_tasks_by_title(title="inexistente")
-
-    # 5. Verificamos manejo de 404 en recurso inexistente
-    get_task_by_id(9999)
+    # 4. Comprobamos que el script sigue vivo consultando la tarea recién creada
+    get_tasks_by_title(title="MockMvc", page=0, size=5, sort="id,desc")
