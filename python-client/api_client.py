@@ -1,5 +1,6 @@
 import logging
 import os
+from urllib.parse import urlsplit, urlunsplit
 import requests
 
 BASE_URL = os.getenv("API_URL", "http://localhost:8080/api/tasks")
@@ -17,6 +18,11 @@ logging.basicConfig(
 logger = logging.getLogger("api_client")
 
 
+def _get_openapi_docs_url() -> str:
+    parts = urlsplit(BASE_URL)
+    return urlunsplit((parts.scheme, parts.netloc, "/v3/api-docs", "", ""))
+
+
 def _log_http_error(method: str, url: str, err: requests.exceptions.HTTPError):
     status = err.response.status_code
     try:
@@ -26,6 +32,28 @@ def _log_http_error(method: str, url: str, err: requests.exceptions.HTTPError):
         logger.warning("%s %s -> HTTP %s | Mensaje: %s %s", method, url, status, mensaje, detalles)
     except ValueError:
         logger.warning("%s %s -> HTTP %s | Respuesta: %s", method, url, status, err.response.text)
+
+
+def inspect_openapi_endpoints():
+    docs_url = _get_openapi_docs_url()
+    try:
+        response = requests.get(docs_url, timeout=120)
+        response.raise_for_status()
+        spec = response.json()
+
+        paths = spec.get("paths", {})
+        logger.info("GET %s -> %s | Endpoints descubiertos (%s rutas):", docs_url, response.status_code, len(paths))
+        for path, methods_dict in paths.items():
+            methods = [m.upper() for m in methods_dict.keys() if m.lower() in {"get", "post", "put", "delete", "patch"}]
+            logger.info("  -> %-20s | Métodos: %s", path, ", ".join(methods))
+        return paths
+    except requests.exceptions.HTTPError as e:
+        _log_http_error("GET", docs_url, e)
+    except requests.exceptions.RequestException as e:
+        logger.error("GET %s -> ERROR DE CONEXIÓN | %s", docs_url, e)
+    except ValueError as e:
+        logger.error("GET %s -> JSON INVÁLIDO | %s", docs_url, e)
+    return None
 
 
 def create_task(title: str, completed: bool = False):
@@ -101,16 +129,5 @@ def get_task_by_id(task_id: int):
 
 
 if __name__ == "__main__":
-    logger.info("=== Prueba de POST con validación 400 en %s ===", BASE_URL)
-
-    # 1. POST válido -> debe devolver 201 Created
-    create_task("Dominar pruebas MockMvc y manejo de errores HTTP", completed=True)
-
-    # 2. POST inválido (título vacío) -> debe capturar el 400, imprimir detalle y NO tronar
-    create_task("", completed=False)
-
-    # 3. POST inválido (solo espacios) -> también debe capturar el 400 sin detener el script
-    create_task("   ", completed=False)
-
-    # 4. Comprobamos que el script sigue vivo consultando la tarea recién creada
-    get_tasks_by_title(title="MockMvc", page=0, size=5, sort="id,desc")
+    logger.info("=== Inspección de OpenAPI /v3/api-docs desde %s ===", BASE_URL)
+    inspect_openapi_endpoints()
