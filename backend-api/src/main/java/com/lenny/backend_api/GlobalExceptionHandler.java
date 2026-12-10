@@ -1,18 +1,18 @@
 package com.lenny.backend_api;
 
 import org.springframework.http.HttpStatus;
-import org.{pringframework.http.ResponseEntity;
-import org.{pringframework.web.bind.MethodArgumentNotValidException;
-import org.{pringframework.web.bind.annotation.ExceptionHandler;
-import org.springframeworg.web.bind.annotation.RestControllerAdvice;
-import org.springframeworg.web.server.ResponseStatusException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-@restControllerAdvice
+@RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

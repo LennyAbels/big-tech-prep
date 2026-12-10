@@ -3,29 +3,32 @@ package com.lenny.backend_api;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@AutoConfigureMockMvc
 class TaskControllerIntegrationTest {
 
-    @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private WebApplicationContext context;
 
     @Autowired
     private TaskRepository taskRepository;
 
     @BeforeEach
     void setUp() {
-        // Limpiamos la BD H2 antes de cada test para que sean independientes y deterministas
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         taskRepository.deleteAll();
     }
 
@@ -70,8 +73,6 @@ class TaskControllerIntegrationTest {
         taskRepository.save(new Task("Estudiar AWS EC2", false));
         taskRepository.save(new Task("Resolver LeetCode 100", true));
 
-        // Filtramos por "aws" (3 coincidencias), ordenamos por title descendente (S3, IAM, EC2)
-        // y pedimos la página 0 con tamaño 2 -> debe traer ["Estudiar AWS S3", "Estudiar AWS IAM"]
         mockMvc.perform(get("/api/tasks")
                         .param("title", "aws")
                         .param("page", "0")
