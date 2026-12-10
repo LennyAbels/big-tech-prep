@@ -1,0 +1,6 @@
+
+.DS_Store
+**/.DS_Store
+*.log
+python-client/respuestas.log
+backend-api/target/
