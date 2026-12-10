@@ -1,6 +1,7 @@
 package com.lenny.backend_api;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "tasks")
@@ -10,10 +11,11 @@ public class Task {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Title must not be blank")
     private String title;
+
     private boolean completed;
 
-    // Constructor vacío obligatorio para JPA
     public Task() {
     }
 
@@ -22,7 +24,6 @@ public class Task {
         this.completed = completed;
     }
 
-    // Getters y Setters (para que Spring lea y escriba el JSON)
     public Long getId() {
         return id;
     }
