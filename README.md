@@ -1,28 +1,31 @@
-# Big Tech Prep
+# Big Tech Prep — Task Management REST API & Engineering Portfolio
 
-Repositorio de preparación técnica: algoritmos en Java, desarrollo backend, clientes en Python y despliegue en la nube.
+Backend engineering portfolio built with **Java 25**, **Spring Boot**, **PostgreSQL**, **OpenAPI/Swagger**, **MockMvc** integration testing, and a resilient **Python** HTTP client.
 
-## Progreso de Algoritmos (LeetCode)
+## Live Production URLs (Render)
 
-| # | Problema | Tema | Tiempo | Espacio | Solución |
-|---|----------|------|--------|---------|----------|
-| 1 | Two Sum | Arrays & Hashing | O(n²) | O(1) | [Java](./leetcode/arrays-hashing/TwoSum.java) |
-| 217 | Contains Duplicate | Arrays & Hashing | O(n) | O(n) | [Java](./leetcode/arrays-hashing/ContainsDuplicate.java) |
-| 242 | Valid Anagram | Arrays & Hashing | O(n) | O(1) | [Java](./leetcode/arrays-hashing/ValidAnagram.java) |
-| 125 | Valid Palindrome | Two Pointers | O(n) | O(1) | [Java](./leetcode/two-pointers/ValidPalindrome.java) |
-| 121 | Best Time to Buy and Sell Stock | Two Pointers | O(n) | O(1) | [Java](./leetcode/two-pointers/BestTimeToBuyAndSellStock.java) |
-| 49 | Group Anagrams | Arrays & Hashing | O(n · k log k) | O(n · k) | [Java](./leetcode/arrays-hashing/GroupAnagrams.java) |
-| 347 | Top K Frequent Elements | Arrays & Hashing | O(n) | O(n) | [Java](./leetcode/arrays-hashing/TopKFrequentElements.java) |
-| 238 | Product of Array Except Self | Arrays & Hashing | O(n) | O(1) | [Java](./leetcode/arrays-hashing/ProductOfArrayExceptSelf.java) |
-| 128 | Longest Consecutive Sequence | Arrays & Hashing | O(n) | O(n) | [Java](./leetcode/arrays-hashing/LongestConsecutiveSequence.java) |
+* **Base API Endpoint:** `https://big-tech-prep.onrender.com/api/tasks`
+* **Interactive Swagger UI:** https://big-tech-prep.onrender.com/swagger-ui.html
+* **OpenAPI 3 Specification (JSON):** https://big-tech-prep.onrender.com/v3/api-docs
 
-## Desarrollo Backend & Cloud
+---
 
-- **[backend-api](./backend-api)**: API REST en Java 25, Spring Boot y Spring Data JPA conectada a base de datos SQL (H2), dockerizada (Eclipse Temurin 25) y desplegada en Render (`https://big-tech-prep.onrender.com/api/tasks`).
-- **[python-client](./python-client/api_client.py)**: Cliente HTTP en Python (`requests`) para consumir los endpoints CRUD con manejo de excepciones y timeouts.
+## REST API Endpoints
 
-## API Documentation (OpenAPI / Swagger UI)
+| Método | Ruta | Parámetros / Request Body | Códigos HTTP | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/tasks` | Query params opcionales: `title` (filtro parcial *case-insensitive*), `page` (default `0`), `size` (default `10`), `sort` (`id`, `title`, `completed` + `asc`/`desc`) | `200 OK`, `400 Bad Request` | Lista tareas paginadas, ordenadas y filtradas por título. |
+| `GET` | `/api/tasks/{id}` | Path param: `id` (`Long`) | `200 OK`, `404 Not Found` | Obtiene el detalle de una tarea específica por su ID. |
+| `POST` | `/api/tasks` | JSON Body: `{"title": "string (no vacío)", "completed": boolean}` | `201 Created`, `400 Bad Request` | Crea una nueva tarea validando que `title` no esté en blanco. |
+| `PUT` | `/api/tasks/{id}` | Path param: `id` (`Long`) + JSON Body: `{"title": "string", "completed": boolean}` | `200 OK`, `400 Bad Request`, `404 Not Found` | Actualiza el título y estado de completado de una tarea existente. |
+| `DELETE` | `/api/tasks/{id}` | Path param: `id` (`Long`) | `204 No Content`, `404 Not Found` | Elimina una tarea existente por su ID. |
+| `GET` | `/v3/api-docs` | Ninguno | `200 OK` | Devuelve el contrato OpenAPI 3 en formato JSON. |
+| `GET` | `/swagger-ui.html` | Ninguno | `200 OK` | Interfaz web interactiva para probar todos los endpoints. |
 
-* **Local Swagger UI:** http://localhost:8080/swagger-ui.html
-* **Local OpenAPI Spec (JSON):** http://localhost:8080/v3/api-docs
-* **Production Swagger UI (Render):** https://big-tech-prep.onrender.com/swagger-ui.html
+---
+
+## Repository Structure
+
+* `backend-api/`: Spring Boot REST API with validation, global exception handling, pagination/sorting/filtering, OpenAPI docs, and `MockMvc` integration tests.
+* `python-client/`: Python HTTP client (`api_client.py`) with logging, `400`/`404` error handling, and dynamic OpenAPI endpoint discovery.
+* `leetcode/`: Data structures and algorithms solutions in Java (Arrays, Two Pointers, Stacks, Linked Lists, Binary Trees, BST, BFS/DFS).
