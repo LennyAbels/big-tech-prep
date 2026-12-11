@@ -63,6 +63,64 @@ def inspect_and_call_first_get(base_url: str = DEFAULT_BASE_URL) -> None:
         logger.error(f"Error de conexión al invocar {target_url}: {err}")
 
 
+def run_task_crud_cycle(base_url: str = DEFAULT_BASE_URL) -> None:
+    tasks_url = f"{base_url.rstrip('/')}/api/tasks"
+    logger.info(f"=== Iniciando ciclo CRUD completo en {tasks_url} ===")
+
+    new_task = {
+        "title": "Smoke test CRUD desde Python client",
+        "description": "Validacion automatica POST -> GET -> DELETE contra Render",
+        "completed": False,
+    }
+
+    # 1. CREATE (POST /api/tasks)
+    try:
+        post_resp = requests.post(tasks_url, json=new_task, timeout=75)
+        logger.info(f"[1/3] POST {tasks_url} -> HTTP {post_resp.status_code}")
+        post_resp.raise_for_status()
+        created = post_resp.json()
+        task_id = created.get("id")
+        logger.info(f"Tarea creada con ID={task_id}: {created}")
+    except requests.exceptions.RequestException as err:
+        logger.error(f"Error de conexión/HTTP en POST {tasks_url}: {err}")
+        if getattr(err, "response", None) is not None:
+            logger.error(f"Detalle del servidor: {err.response.text}")
+        return
+    except ValueError as err:
+        logger.error(f"Respuesta no JSON en POST {tasks_url}: {err}")
+        return
+
+    if task_id is None:
+        logger.error("La respuesta del POST no incluyó un campo 'id'; abortando GET y DELETE.")
+        return
+
+    item_url = f"{tasks_url}/{task_id}"
+
+    # 2. READ BY ID (GET /api/tasks/{id})
+    try:
+        get_resp = requests.get(item_url, timeout=75)
+        logger.info(f"[2/3] GET {item_url} -> HTTP {get_resp.status_code}")
+        get_resp.raise_for_status()
+        fetched = get_resp.json()
+        logger.info(f"Tarea leída por ID={task_id}: {fetched}")
+    except requests.exceptions.RequestException as err:
+        logger.error(f"Error de conexión/HTTP en GET {item_url}: {err}")
+        return
+    except ValueError as err:
+        logger.error(f"Respuesta no JSON en GET {item_url}: {err}")
+        return
+
+    # 3. DELETE BY ID (DELETE /api/tasks/{id})
+    try:
+        del_resp = requests.delete(item_url, timeout=75)
+        logger.info(f"[3/3] DELETE {item_url} -> HTTP {del_resp.status_code}")
+        del_resp.raise_for_status()
+        logger.info(f"Tarea ID={task_id} eliminada correctamente. Ciclo CRUD completado.")
+    except requests.exceptions.RequestException as err:
+        logger.error(f"Error de conexión/HTTP en DELETE {item_url}: {err}")
+
+
 if __name__ == "__main__":
     base = os.getenv("BASE_URL", DEFAULT_BASE_URL)
     inspect_and_call_first_get(base)
+    run_task_crud_cycle(base)
