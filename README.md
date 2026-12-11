@@ -32,3 +32,8 @@ Backend engineering portfolio built with **Java 25**, **Spring Boot**, **Postgre
 * `backend-api/`: Spring Boot REST API with validation, global exception handling, pagination/sorting/filtering, OpenAPI docs, and `MockMvc` integration tests.
 * `python-client/`: Python HTTP client (`api_client.py`) with logging, `400`/`404` error handling, and dynamic OpenAPI endpoint discovery.
 * `leetcode/`: Data structures and algorithms solutions in Java (Arrays, Two Pointers, Stacks, Linked Lists, Binary Trees, BST, BFS/DFS).
+
+## Health Check (Spring Boot Actuator)
+
+- **Production Health Endpoint:** https://big-tech-prep.onrender.com/actuator/health
+- **Expected Response:** `{"status":"UP"}`
