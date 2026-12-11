@@ -1,5 +1,8 @@
 # Big Tech Prep — Task Management REST API & Engineering Portfolio
 
+[![Backend CI](https://github.com/LennyAbels/big-tech-prep/actions/workflows/ci.yml/badge.svg)](https://github.com/LennyAbels/big-tech-prep/actions/workflows/ci.yml)
+
+
 Backend engineering portfolio built with **Java 25**, **Spring Boot**, **PostgreSQL**, **OpenAPI/Swagger**, **MockMvc** integration testing, and a resilient **Python** HTTP client.
 
 ## Live Production URLs (Render)
